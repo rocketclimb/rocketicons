@@ -62,6 +62,9 @@ jobs:
       - name: Validate npm provenance repositories
         run: node .github/scripts/release-publish.mjs --validate-repositories
 
+      - name: Validate root version baseline
+        run: node .github/scripts/release-workspaces.mjs validate-root-baseline
+
       - name: Verify pull request automation credential
         env:
           GH_TOKEN: ${{ secrets.GH_ACTIONS }}
@@ -277,6 +280,9 @@ jobs:
             };
             fs.writeFileSync("release-metadata.json", JSON.stringify(metadata, null, 2) + "\n");
           '
+
+      - name: Validate prepared archives
+        run: node .github/scripts/release-publish.mjs --validate-archives .
 
       - name: Upload tag artifact
         uses: actions/upload-artifact@v6
