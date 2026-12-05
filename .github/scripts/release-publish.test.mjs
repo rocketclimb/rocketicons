@@ -148,6 +148,18 @@ test("an accepted upload can take eight minutes to appear without being republis
   assert.equal(elapsed, 8 * 60_000);
 });
 
+test("an accepted upload can exceed the old ten-minute limit without being republished", async () => {
+  let elapsed = 0;
+  let writes = 0;
+  await publishPrepared([entries[0]], {
+    lookup: () => (elapsed < 14 * 60_000 ? null : published(entries[0])),
+    publish: () => writes++,
+    wait: (ms) => (elapsed += ms)
+  });
+  assert.equal(writes, 1);
+  assert.equal(elapsed, 14 * 60_000);
+});
+
 test("a rejected upload preserves the original error after the short race check", async () => {
   const error = new Error("npm E403: permission denied");
   const waits = [];
@@ -181,7 +193,7 @@ test("an accepted upload still fails after bounded waiting if it never appears",
   assert.equal(writes, 1);
   assert.equal(
     waits.reduce((total, ms) => total + ms, 0),
-    10 * 60_000
+    20 * 60_000
   );
 });
 
