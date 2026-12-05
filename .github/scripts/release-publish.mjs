@@ -154,9 +154,9 @@ export async function publishPrepared(
       publishError = error;
     }
     // npm can accept an upload but take minutes to finish processing it.
-    // Allow ten minutes of waiting after success; failed uploads retain the
+    // Allow twenty minutes of waiting after success; failed uploads retain the
     // short check for a racing manual publication. Accept only exact bytes.
-    const attempts = publishError ? 3 : 21;
+    const attempts = publishError ? 3 : 41;
     const interval = publishError ? 2000 : 30_000;
     let confirmed = false;
     for (let attempt = 0; attempt < attempts; attempt++) {
@@ -174,7 +174,7 @@ export async function publishPrepared(
       throw (
         publishError ??
         new Error(
-          `Publication of ${spec} was not confirmed by npm after ten minutes of waiting. ` +
+          `Publication of ${spec} was not confirmed by npm after twenty minutes of waiting. ` +
             "npm accepted the upload; wait for processing to finish, then rerun the release."
         )
       );
