@@ -1,4 +1,4 @@
-# November 2026 release process findings
+# Release process findings — November and December 2026
 
 ## Scope and observed behavior
 
@@ -41,9 +41,9 @@ After owner sign-in, the active npm account was `programad`. The unscoped `rocke
 
 The public registry lists `programad` and `amorimjj` as maintainers of `rocketicons`, but lists only `amorimjj` for each of `@rocketicons/utils`, `@rocketicons/tailwind`, `@rocketicons/toolkit` and `@rocketicons/mcp`. The scoped utils package exposes no Settings tab to this session, and its access page returns Not Found. The owner's `rocketclimb` team access to the unscoped package does not establish access to the separate scoped packages. The next step is an authorized scoped-package maintainer session, or an owner-approved write-access grant for `programad`, before their trusted publishers can be inspected. This browser-account mismatch does not by itself establish why the CI OIDC publish failed.
 
-Current [npm trusted-publishing documentation](https://docs.npmjs.com/trusted-publishers/) requires a matching repository URL, exact owner/repository/workflow fields and permission for the publish operation used. New, unvalidated publisher configurations can also expire. This proposal adds the correct repository URL and workspace directory to all four scoped package manifests. It does not alter the already prepared archives or claim that metadata caused the observed E404.
+As inspected in November, [npm trusted-publishing documentation](https://docs.npmjs.com/trusted-publishers/) requires a matching repository URL, exact owner/repository/workflow fields and permission for the publish operation used. New, unvalidated publisher configurations can also expire. The metadata correction was initially proposed here, then isolated and merged in #308 after the December recovery produced explicit E422 evidence. The historical E404 alone did not establish that cause.
 
-After the package-side settings are verified, dispatch Release Packages from main with `release_pr=305`. Reuse cut 42395102753 and the existing tag; never rebuild the archives or bump versions to hide a permission failure. Keep the npm publication task open until all five registry integrities match and clean public installation checks pass.
+The original permission-recovery plan reused PR #305 and cut 42395102753. That retry was performed on December 5 and exposed invalid packed metadata. **Do not retry #305 now:** preserve its tag and artifacts, and use the corrected 0.11.1 candidate described in the [provenance recovery guide](provenance-recovery-2026-12-05.md). Keep publication open until every registry integrity matches the new cut and public installation checks pass.
 
 ## Public notes and machine access
 
@@ -73,7 +73,13 @@ Current source still imports utils runtime helpers, installs utils/Tailwind duri
 1. Open Settings for `@rocketicons/utils`, `@rocketicons/tailwind`, `@rocketicons/toolkit` and `@rocketicons/mcp` using an account with access to their publisher records.
 2. Verify a valid GitHub Actions trusted publisher for organization `rocketclimb`, repository `rocketicons`, workflow filename `release.yml`, with direct `npm publish` allowed and no environment mismatch. The unscoped `rocketicons` connection already matches and is Valid.
 3. If ongoing access for `programad` is desired, grant the intended package/team write access explicitly. Confirm the existing scope's administration rather than inferring access from the separate `rocketclimb` owner role.
-4. Resume the current release with `gh workflow run release.yml --repo rocketclimb/rocketicons --ref main -f release_pr=305`. It reuses cut 42395102753, existing versions and archive bytes.
-5. If manual publication is necessary, publish the exact four scoped archives from that cut in dependency order. Recovery accepts only matching archive integrity. Do not rebuild or choose replacement versions.
+4. Use the corrected candidate prepared by cut 47531106510. Merge its new release PR only after complete CI passes, then monitor Release Packages. The old #305 archives cannot pass provenance validation.
+5. After publishing, verify all five registry integrities against the corrected cut. Resume only from that new merged release PR if a transient registry problem occurs; never substitute or modify its archives.
 
 Target versions: utils/Tailwind 0.9.0, toolkit/MCP 0.3.0, then rocketicons 0.5.0. Public install, CLI/MCP checks and finalized GitHub notes remain required after publication. This checklist is a handoff document; no maintainer message or permission change has been performed.
+
+## December recovery disposition
+
+The maintainer confirmed the trusted-publisher update. [Recovery 47529726710](https://github.com/rocketclimb/rocketicons/actions/runs/47529726710) signed provenance for utils, then npm rejected the empty repository URL with E422. No target package was published. [Merged #308](https://github.com/rocketclimb/rocketicons/pull/308) corrects all four scoped manifests, validates source metadata before cut dependency installation, and validates packed metadata before any npm writes. Its complete CI, catalog, native bundle and site export passed.
+
+Repository candidate 0.11.1 preserves the existing failed 0.11.0 tag and the still-unpublished npm target versions. [Cut 47531106510](https://github.com/rocketclimb/rocketicons/actions/runs/47531106510) prepares the corrected archives. This draft retains the broader native-cut and dependency-group proposals; the provenance fix has already shipped separately into develop. Public installation and final publication evidence will be recorded after that cut completes.

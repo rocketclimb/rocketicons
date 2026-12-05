@@ -69,6 +69,13 @@ test("release cuts generate and verify the complete catalog before tests and pac
   assert.ok(build >= 0 && verify > build && nativeSmoke > verify && tests > nativeSmoke && packageStep > tests);
 });
 
+test("release cuts reject missing provenance metadata before installing dependencies", () => {
+  const workflow = readFileSync(new URL(".github/workflows/prepare-release.yml", root), "utf8");
+  const validate = workflow.indexOf("node .github/scripts/release-publish.mjs --validate-repositories");
+  const install = workflow.indexOf("- name: Install packages");
+  assert.ok(validate >= 0 && install > validate);
+});
+
 test("a historical tag in releaser output cannot override the generated manifest", () => {
   const workflow = readFileSync(new URL(".github/workflows/prepare-release.yml", root), "utf8");
   const start = workflow.indexOf("            npm run release\n");

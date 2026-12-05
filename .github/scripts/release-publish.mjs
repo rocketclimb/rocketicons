@@ -14,6 +14,40 @@ export const packageNames = [
 ];
 const registry = "https://registry.npmjs.org";
 
+export function validateRepository(
+  manifest,
+  repository = process.env.GITHUB_REPOSITORY ?? "rocketclimb/rocketicons"
+) {
+  const url =
+    typeof manifest.repository === "string"
+      ? manifest.repository
+      : manifest.repository?.url;
+  const expected = `https://github.com/${repository}`;
+  if (![expected, `${expected}.git`, `git+${expected}.git`].includes(url)) {
+    throw new Error(
+      `${manifest.name}: repository.url must match ${expected} for npm provenance; received ${JSON.stringify(url ?? "")}`
+    );
+  }
+}
+
+export function validateWorkspaceRepositories(root) {
+  const directories = JSON.parse(
+    readFileSync(path.join(root, "package.json"), "utf8")
+  ).workspaces;
+  const manifests = directories
+    .map((directory) =>
+      JSON.parse(readFileSync(path.join(root, directory, "package.json"), "utf8"))
+    )
+    .filter((manifest) => packageNames.includes(manifest.name));
+  if (
+    manifests.length !== packageNames.length ||
+    new Set(manifests.map((pkg) => pkg.name)).size !== packageNames.length
+  ) {
+    throw new Error("Expected all five published workspaces for provenance validation");
+  }
+  for (const manifest of manifests) validateRepository(manifest);
+}
+
 export function readArchives(directory, metadata) {
   const files = readdirSync(directory).filter((name) => name.endsWith(".tgz"));
   if (files.length !== packageNames.length)
@@ -31,6 +65,7 @@ export function readArchives(directory, metadata) {
     if (!packageNames.includes(manifest.name) || !/^\d+\.\d+\.\d+$/.test(manifest.version)) {
       throw new Error(`Unexpected package ${manifest.name}@${manifest.version}`);
     }
+    validateRepository(manifest);
     if (
       manifest.name === "rocketicons" &&
       (manifest.name !== metadata.name || manifest.version !== metadata.version)
@@ -149,26 +184,31 @@ export async function publishPrepared(
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const directory = process.argv[2] ?? "prepared-release";
-    const metadata = JSON.parse(
-      readFileSync(path.join(directory, "release-metadata.json"), "utf8")
-    );
-    const archives = readArchives(directory, metadata);
-    await publishPrepared(archives, {
-      publish: (archive) =>
-        execFileSync(
-          "npm",
-          [
-            "publish",
-            archive,
-            "--access",
-            "public",
-            "--ignore-scripts",
-            `--registry=${registry}`
-          ],
-          { stdio: "inherit" }
-        )
-    });
+    if (process.argv[2] === "--validate-repositories") {
+      validateWorkspaceRepositories(process.cwd());
+      console.log("All five package repositories match npm provenance");
+    } else {
+      const directory = process.argv[2] ?? "prepared-release";
+      const metadata = JSON.parse(
+        readFileSync(path.join(directory, "release-metadata.json"), "utf8")
+      );
+      const archives = readArchives(directory, metadata);
+      await publishPrepared(archives, {
+        publish: (archive) =>
+          execFileSync(
+            "npm",
+            [
+              "publish",
+              archive,
+              "--access",
+              "public",
+              "--ignore-scripts",
+              `--registry=${registry}`
+            ],
+            { stdio: "inherit" }
+          )
+      });
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
