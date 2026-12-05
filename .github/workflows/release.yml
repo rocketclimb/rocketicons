@@ -130,6 +130,10 @@ jobs:
             "$PACKAGE_VERSION" \
             "true"
 
+      - name: Validate archives before reserving the tag
+        if: steps.resolve-source.outputs.IS_RELEASE_SOURCE == 'true'
+        run: node .github/scripts/release-publish.mjs --validate-archives prepared-release
+
       - name: Setup git user
         if: steps.resolve-source.outputs.IS_RELEASE_SOURCE == 'true'
         run: |

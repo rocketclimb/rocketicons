@@ -11,6 +11,16 @@ The workflow uses the existing `GH_ACTIONS` organization secret to open the pull
 
 Do not merge the release PR until **Cut Release** succeeds for its source revision. **Release Packages** verifies the merged revision against that run's artifacts before publishing.
 
+The repository release number and the five npm package versions are independent.
+For example, repository release `0.11.1` publishes `rocketicons@0.5.0`; the failed
+`0.11.0` candidate had already selected that same npm version. If a prepared root
+version is corrected, reconcile its entry in `.versions.json` as well as the root
+manifest and lockfile. The cut validates that bookkeeping before building.
+
+Packed archives are validated offline after metadata generation and again before
+the publication workflow reserves a tag. Do not move an existing tag or bump an
+already-correct npm version to repair release bookkeeping. See [the version audit](docs/releases/version-audit-2026-12-05.md).
+
 Every published workspace must declare a public `repository.url` matching the
 GitHub repository used for trusted publishing. Cut Release checks all five
 manifests before installing dependencies, and publication checks the actual packed
