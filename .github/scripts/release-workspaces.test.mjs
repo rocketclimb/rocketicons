@@ -3,7 +3,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { alignWorkspaceDependencies, prepareWorkspaceVersions } from "./release-workspaces.mjs";
+import {
+  alignWorkspaceDependencies,
+  prepareWorkspaceVersions,
+  validateRootBaseline
+} from "./release-workspaces.mjs";
 
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "rocketicons-release-versions-"));
@@ -13,8 +17,12 @@ function fixture(t) {
     fs.writeFileSync(path.join(root, name), JSON.stringify(value));
   };
   const read = (name) => JSON.parse(fs.readFileSync(path.join(root, name), "utf8"));
-  write("package.json", { workspaces: ["packages/toolkit", "packages/mcp", "packages/icons"] });
-  write(".versions.json", { hash: "preserve", icons: "0.3.3" });
+  write("package.json", {
+    name: "rocketclimb-icons",
+    version: "0.11.1",
+    workspaces: ["packages/toolkit", "packages/mcp", "packages/icons"]
+  });
+  write(".versions.json", { "rocketclimb-icons": "0.11.1", hash: "preserve", icons: "0.3.3" });
   const packages = {
     "packages/toolkit": { name: "@rocketicons/toolkit", version: "0.2.0" },
     "packages/mcp": {
@@ -39,6 +47,7 @@ test("new workspaces get baselines automatically while release history is preser
   const { root, read } = fixture(t);
   prepareWorkspaceVersions(root);
   assert.deepEqual(read(".versions.json"), {
+    "rocketclimb-icons": "0.11.1",
     hash: "preserve",
     icons: "0.3.3",
     toolkit: "0.2.0",
@@ -49,9 +58,26 @@ test("new workspaces get baselines automatically while release history is preser
 });
 
 test("invalid existing baselines are rejected instead of overwritten", (t) => {
-  const { root, write } = fixture(t);
-  write(".versions.json", { toolkit: "invalid" });
+  const { root, read, write } = fixture(t);
+  write(".versions.json", { ...read(".versions.json"), toolkit: "invalid" });
   assert.throws(() => prepareWorkspaceVersions(root), /Invalid release baseline for toolkit/);
+});
+
+test("a corrected repository version cannot silently reuse a stale root baseline", (t) => {
+  const { root, read, write } = fixture(t);
+  const current = read(".versions.json");
+  validateRootBaseline(root);
+  for (const baseline of ["0.11.0", undefined]) {
+    const stale = { ...current, "rocketclimb-icons": baseline };
+    write(".versions.json", stale);
+    const before = fs.readFileSync(path.join(root, ".versions.json"), "utf8");
+    assert.throws(() => prepareWorkspaceVersions(root), /Root release baseline must match/);
+    assert.equal(fs.readFileSync(path.join(root, ".versions.json"), "utf8"), before);
+  }
+  write(".versions.json", current);
+  prepareWorkspaceVersions(root);
+  assert.equal(read(".versions.json")["rocketclimb-icons"], "0.11.1");
+  assert.equal(read(".versions.json").hash, "preserve");
 });
 
 test("post-bump exact dependency pins and lockfile entries match the released versions", (t) => {

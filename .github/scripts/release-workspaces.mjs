@@ -7,7 +7,21 @@ const write = (filename, value) =>
   fs.writeFileSync(filename, JSON.stringify(value, null, 2) + "\n");
 const stableVersion = /^\d+\.\d+\.\d+$/;
 
+export function validateRootBaseline(root) {
+  const manifest = read(path.join(root, "package.json"));
+  const versions = read(path.join(root, ".versions.json"));
+  if (
+    !stableVersion.test(manifest.version) ||
+    versions[manifest.name] !== manifest.version
+  ) {
+    throw new Error(
+      `Root release baseline must match package.json before cutting: expected ${manifest.version}, received ${versions[manifest.name]}. Reconcile .versions.json before continuing.`
+    );
+  }
+}
+
 export function prepareWorkspaceVersions(root) {
+  validateRootBaseline(root);
   const manifest = read(path.join(root, "package.json"));
   const filename = path.join(root, ".versions.json");
   const versions = read(filename);
@@ -55,5 +69,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const action = process.argv[2];
   if (action === "prepare") prepareWorkspaceVersions(process.cwd());
   else if (action === "align") alignWorkspaceDependencies(process.cwd());
-  else throw new Error("Expected prepare or align");
+  else if (action === "validate-root-baseline") validateRootBaseline(process.cwd());
+  else throw new Error("Expected prepare, align or validate-root-baseline");
 }
