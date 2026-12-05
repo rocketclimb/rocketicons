@@ -59,6 +59,9 @@ jobs:
             exit 1
           fi
 
+      - name: Validate npm provenance repositories
+        run: node .github/scripts/release-publish.mjs --validate-repositories
+
       - name: Verify pull request automation credential
         env:
           GH_TOKEN: ${{ secrets.GH_ACTIONS }}

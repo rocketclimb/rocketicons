@@ -10,3 +10,10 @@ The release now also packs and publishes `@rocketicons/utils`, `@rocketicons/tai
 The workflow uses the existing `GH_ACTIONS` organization secret to open the pull request. GitHub's repository setting currently prevents its default `GITHUB_TOKEN` from creating pull requests.
 
 Do not merge the release PR until **Cut Release** succeeds for its source revision. **Release Packages** verifies the merged revision against that run's artifacts before publishing.
+
+Every published workspace must declare a public `repository.url` matching the
+GitHub repository used for trusted publishing. Cut Release checks all five
+manifests before installing dependencies, and publication checks the actual packed
+manifests before any npm writes. See [the provenance recovery](docs/releases/provenance-recovery-2026-12-05.md)
+for the E422 failure this prevents and how to replace an invalid candidate without
+changing an existing tag or disabling provenance.
