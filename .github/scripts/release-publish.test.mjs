@@ -9,7 +9,8 @@ import {
   publicationState,
   publishPrepared,
   readArchives,
-  registryVersion
+  registryVersion,
+  validateRepository
 } from "./release-publish.mjs";
 
 const repository = { type: "git", url: "git+https://github.com/rocketclimb/rocketicons.git" };
@@ -19,6 +20,35 @@ const entries = packageNames.map((name) => ({
   integrity: `sha512-${name}`
 }));
 const published = (entry) => ({ ...entry.manifest, dist: { integrity: entry.integrity } });
+
+test("npm provenance rejects absent, unrelated and case-mismatched repositories", () => {
+  for (const value of [
+    undefined,
+    "",
+    { url: "" },
+    { url: "https://github.com/other/rocketicons" },
+    { url: "https://github.com/Rocketclimb/rocketicons" }
+  ]) {
+    assert.throws(
+      () =>
+        validateRepository(
+          { name: "@rocketicons/utils", repository: value },
+          "rocketclimb/rocketicons"
+        ),
+      /repository.url must match https:\/\/github.com\/rocketclimb\/rocketicons/
+    );
+  }
+  for (const url of [
+    repository.url,
+    "https://github.com/rocketclimb/rocketicons",
+    "https://github.com/rocketclimb/rocketicons.git"
+  ]) {
+    validateRepository(
+      { name: "@rocketicons/utils", repository: { url } },
+      "rocketclimb/rocketicons"
+    );
+  }
+});
 
 test("all five packages can resume only when published archive integrity matches", () => {
   for (const entry of entries) {
@@ -209,4 +239,7 @@ test("archive inspection checks the entire set and bundled catalog without runni
   );
   createArchive(entries[2], "0.9.0");
   assert.throws(() => readArchives(directory, metadata), /Bundled catalog differs/);
+  createArchive(entries[2]);
+  createArchive({ ...entries[0], manifest: { ...entries[0].manifest, repository: undefined } });
+  assert.throws(() => readArchives(directory, metadata), /@rocketicons\/utils: repository.url must match/);
 });
