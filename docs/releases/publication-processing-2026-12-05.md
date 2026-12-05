@@ -30,3 +30,9 @@ the confirmation window expired, rebuild the archives, or disable provenance.
 
 This follow-up is a proposal. It does not change npm publisher permissions,
 perform another upload, or alter the running/failed release's prepared artifacts.
+
+## Final disposition
+
+npm sent the successful main-package publication notice at **15:06:04 UTC**, fourteen seconds after the old confirmation deadline. All five public registry hashes were subsequently verified against the corrected cut. [Recovery 47534809424](https://github.com/rocketclimb/rocketicons/actions/runs/47534809424) skipped all five existing archives, made no new npm uploads and created the GitHub release. Public consumer verification is recorded in [the publication record](publication-verification-2026-12-05.md).
+
+The current release is complete. This twenty-minute-window proposal remains separate and unmerged; its focused release tests pass. It addresses the observed timeout without changing the package versions, artifact bytes or npm authentication.
