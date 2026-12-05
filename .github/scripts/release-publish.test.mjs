@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import path from "node:path";
 import test from "node:test";
 import {
@@ -241,6 +242,18 @@ test("archive inspection checks the entire set and bundled catalog without runni
   };
   for (const entry of entries) createArchive(entry);
   const metadata = { name: "rocketicons", version: "1.0.0" };
+  writeFileSync(path.join(directory, "release-metadata.json"), JSON.stringify(metadata));
+  const bin = path.join(directory, "bin");
+  mkdirSync(bin);
+  writeFileSync(path.join(bin, "npm"), "#!/bin/sh\nexit 99\n", { mode: 0o755 });
+  const validateOnly = () => spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL("./release-publish.mjs", import.meta.url)), "--validate-archives", directory],
+    { encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } }
+  );
+  const valid = validateOnly();
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.match(valid.stdout, /without publishing/);
   assert.deepEqual(
     readArchives(directory, metadata).map((entry) => entry.manifest.name),
     packageNames
@@ -254,4 +267,7 @@ test("archive inspection checks the entire set and bundled catalog without runni
   createArchive(entries[2]);
   createArchive({ ...entries[0], manifest: { ...entries[0].manifest, repository: undefined } });
   assert.throws(() => readArchives(directory, metadata), /@rocketicons\/utils: repository.url must match/);
+  const invalid = validateOnly();
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /repository.url must match/);
 });

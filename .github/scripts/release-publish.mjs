@@ -188,26 +188,31 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       validateWorkspaceRepositories(process.cwd());
       console.log("All five package repositories match npm provenance");
     } else {
-      const directory = process.argv[2] ?? "prepared-release";
+      const validateOnly = process.argv[2] === "--validate-archives";
+      const directory = process.argv[validateOnly ? 3 : 2] ?? "prepared-release";
       const metadata = JSON.parse(
         readFileSync(path.join(directory, "release-metadata.json"), "utf8")
       );
       const archives = readArchives(directory, metadata);
-      await publishPrepared(archives, {
-        publish: (archive) =>
-          execFileSync(
-            "npm",
-            [
-              "publish",
-              archive,
-              "--access",
-              "public",
-              "--ignore-scripts",
-              `--registry=${registry}`
-            ],
-            { stdio: "inherit" }
-          )
-      });
+      if (validateOnly) {
+        console.log("Validated all five prepared archives without publishing");
+      } else {
+        await publishPrepared(archives, {
+          publish: (archive) =>
+            execFileSync(
+              "npm",
+              [
+                "publish",
+                archive,
+                "--access",
+                "public",
+                "--ignore-scripts",
+                `--registry=${registry}`
+              ],
+              { stdio: "inherit" }
+            )
+        });
+      }
     }
   } catch (error) {
     console.error(error.message);

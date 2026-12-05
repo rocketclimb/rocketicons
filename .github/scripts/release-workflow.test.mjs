@@ -73,6 +73,21 @@ test("release cuts reject missing provenance metadata before installing dependen
   const validate = workflow.indexOf("node .github/scripts/release-publish.mjs --validate-repositories");
   const install = workflow.indexOf("- name: Install packages");
   assert.ok(validate >= 0 && install > validate);
+  const baseline = workflow.indexOf("node .github/scripts/release-workspaces.mjs validate-root-baseline");
+  assert.ok(baseline >= 0 && install > baseline);
+});
+
+test("prepared archives are validated before artifact upload and tag creation", () => {
+  const cut = readFileSync(new URL(".github/workflows/prepare-release.yml", root), "utf8");
+  const metadata = cut.indexOf("- name: Generate release metadata");
+  const validate = cut.indexOf("node .github/scripts/release-publish.mjs --validate-archives .");
+  const upload = cut.indexOf("- name: Upload tag artifact");
+  assert.ok(metadata >= 0 && validate > metadata && upload > validate);
+  const release = readFileSync(new URL(".github/workflows/release.yml", root), "utf8");
+  const download = release.indexOf("- name: Download release metadata");
+  const preflight = release.indexOf("node .github/scripts/release-publish.mjs --validate-archives prepared-release");
+  const tag = release.indexOf("node .github/scripts/release-recovery.mjs tag");
+  assert.ok(download >= 0 && preflight > download && tag > preflight);
 });
 
 test("a historical tag in releaser output cannot override the generated manifest", () => {
