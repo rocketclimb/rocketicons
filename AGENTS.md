@@ -1,8 +1,12 @@
 # Repository instructions
 
+## Working approach
+
+Choose the implementation that fits the existing package contracts. Finish the requested change and verify the affected behavior before handoff. Use the roadmap for product milestones and the review rules only for PR feedback.
+
 ## Branch naming
 
-Create branches as `<type>/<short-kebab-case-description>`, using one of these prefixes:
+When a branch is needed, name it `<type>/<short-kebab-case-description>`, using one of these prefixes:
 
 - `feature/` — new functionality or expanded capabilities.
 - `fix/` — bug fixes.
