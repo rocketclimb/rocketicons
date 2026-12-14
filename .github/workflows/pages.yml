@@ -1,11 +1,6 @@
 name: Cloudflare Pages
 
 on:
-  pull_request:
-    branches: [develop, main]
-    types: [opened, synchronize, reopened, ready_for_review, closed]
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       synchronize_algolia:
@@ -141,7 +136,6 @@ jobs:
 
       - name: Synchronize Algolia index
         if: >-
-          (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
           (github.event_name == 'workflow_dispatch' && inputs.synchronize_algolia && github.ref == 'refs/heads/main')
         env:
           ALGOLIA_INDEXING_API_KEY: ${{ secrets.ALGOLIA_INDEXING_API_KEY }}
