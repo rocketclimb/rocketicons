@@ -27,3 +27,25 @@ manifests before installing dependencies, and publication checks the actual pack
 manifests before any npm writes. See [the provenance recovery](docs/releases/provenance-recovery-2026-12-05.md)
 for the E422 failure this prevents and how to replace an invalid candidate without
 changing an existing tag or disabling provenance.
+
+
+## Release gates and recovery evidence
+
+- Merge stacked PRs in dependency order. If GitHub reports a conflict after a base change, fetch the current refs and inspect a normal local merge. Push the integrated head without rewriting history; preserve real conflicts for review.
+- Check the generated release PR's **Test and export static site** result before merging. It covers the complete static site and the Expo iOS bundle. As inspected on 2026-11-07, main's required-status list is empty; do not assume branch protection enforces this check.
+- Cut Release should also run the native smoke test before packaging, so a native regression cannot produce a prepared release candidate.
+- Treat catalog refreshes, Satori rendering changes and NativeWind/React Native dependencies as individually reviewed updates. A `0.x` minor version can require a platform migration. Group exclusions do not ignore security alerts or disable individual update PRs.
+- Confirm npm trusted publishing for each package against owner `rocketclimb`, repository `rocketicons`, workflow `release.yml`. A green recovery that only logs `skip:` proves archive identity, not permission to publish a new version.
+- Keep the successful cut's artifacts unchanged. After a partial publication, dispatch Release Packages on `main` with `release_pr` set to the merged release PR. Do not rebuild or bump to bypass an access failure. If npm explicitly rejects the archive metadata, correct the source and cut a new repository candidate as described in the provenance recovery guide; preserve the invalid candidate and its tag.
+- Review the generated public release notes. For the November 2026 minor catalog refresh, include the `LuFlipHorizontal2` / `LuFlipVertical2` orientation swap and the migration advice from the package changelog.
+- Verify public npm initialization and MCP startup after publishing, then update `AI_ROADMAP.md` with the result.
+
+See [the November release findings](docs/releases/process-findings-2026-11-07.md) for evidence and remaining proposals.
+
+
+For npm recovery, inspect each package's trusted publisher record before retrying. The current workflow needs owner `rocketclimb`, repository `rocketicons`, filename `release.yml`, no environment restriction, and permission to run `npm publish`. Check whether a pending configuration has expired. Repository metadata must point to the same GitHub repository. See [npm's current instructions](https://docs.npmjs.com/trusted-publishers/); saving a configuration does not prove a new-version publish will work.
+
+For scripted checks of the public Pages catalog, use a descriptive application User-Agent, such as `RocketiconsReleaseQA/0.11.0`. The default Python urllib signature can receive Cloudflare 1010 even while the browser and an identified application client work. Keep site security settings unchanged.
+
+
+Before cutting a release, verify that the operator can inspect all five package settings pages, not only the unscoped `rocketicons` package. During the November release, `programad` could manage `rocketicons` while the four `@rocketicons/*` packages listed only `amorimjj`; their publisher settings were inaccessible in that session. Resolve scoped-package maintainer access before release day. Do not change package ownership or add credentials as a workaround.
